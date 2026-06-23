@@ -1,37 +1,19 @@
-// // App.tsx
-// import React from 'react';
-// import { SafeAreaView, StatusBar, Text, View } from 'react-native';
-// // import ChainScreen from './src/screens/chainScreen/views'; // Aapka component
-
-// const App = () => {
-//   return (
-//     <View style={{ backgroundColor: 'red', flex: 1 }}>
-//       <Text>Hello</Text>
-//     </View>
-//   );
-// };
-
-// export default App;
-
-// App.tsx
+//app.tsx
 import 'react-native-gesture-handler';
 import React, { useState, useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, View, StatusBar } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import { createStackNavigator } from '@react-navigation/stack';
 
-import Login from './src/pages/Login';
-import Signup from './src/pages/Signup';
-import Profile from './src/pages/Profile';
+import RootNavigator from './src/navigation/RootNavigator';
 import { authService } from './src/services/authService';
+import { initializeSocket, disconnectSocket } from './src/services/socket';
+import { initDatabase } from './src/database/sqlCipherConfig';
+import { createTables } from './src/database/tables';
+import Toast from 'react-native-toast-message';
+import { COLORS } from './src/constants/colors';
+import { toastConfig } from './src/constants/toastConfig';
 
-export type RootStackParamList = {
-  Login: undefined;
-  Signup: undefined;
-  Profile: undefined;
-};
-
-const Stack = createStackNavigator<RootStackParamList>();
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 export default function App() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -40,10 +22,16 @@ export default function App() {
   useEffect(() => {
     const checkLoginStatus = async () => {
       try {
+        await initDatabase();
+        await createTables();
+
         const token = await authService.getToken();
-        if (token) setUserToken(token);
+        if (token) {
+          setUserToken(token);
+          initializeSocket(token);
+        }
       } catch (e) {
-        console.error(e);
+        console.error('Database or Auth Initialization Error:', e);
       } finally {
         setIsLoading(false);
       }
@@ -53,10 +41,18 @@ export default function App() {
 
   const handleLoginSuccess = (token: string) => {
     setUserToken(token);
+    initializeSocket(token);
   };
 
   const handleLogoutSuccess = () => {
     setUserToken(null);
+    disconnectSocket();
+  };
+
+  const handleSwitchAccountSuccess = (newToken: string) => {
+    disconnectSocket();
+    setUserToken(newToken);
+    initializeSocket(newToken);
   };
 
   if (isLoading) {
@@ -68,23 +64,17 @@ export default function App() {
   }
 
   return (
-    <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {userToken ? (
-          <Stack.Screen name="Profile">
-            {props => <Profile {...props} onLogout={handleLogoutSuccess} />}
-          </Stack.Screen>
-        ) : (
-          <>
-            <Stack.Screen name="Login">
-              {props => (
-                <Login {...props} onLoginSuccess={handleLoginSuccess} />
-              )}
-            </Stack.Screen>
-            <Stack.Screen name="Signup" component={Signup} />
-          </>
-        )}
-      </Stack.Navigator>
-    </NavigationContainer>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+        <StatusBar backgroundColor={COLORS.surface} barStyle="light-content" />
+        <NavigationContainer>
+          <RootNavigator
+            userToken={userToken}
+            onLoginSuccess={handleLoginSuccess}
+            onLogoutSuccess={handleLogoutSuccess}
+            onSwitchAccountSuccess={handleSwitchAccountSuccess}
+          />
+          <Toast config={toastConfig} />
+        </NavigationContainer>
+    </GestureHandlerRootView>
   );
 }

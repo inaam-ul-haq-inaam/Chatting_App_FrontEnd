@@ -1,9 +1,32 @@
 // src/screens/ChainScreen/views.js
 import React, { useState, useEffect } from 'react';
 import { View, Text, FlatList } from 'react-native';
-import { fetchTasks, addTaskToServer } from '../../services/api';
+import axios from 'axios';
 import { io, Socket } from 'socket.io-client';
 import { styles } from './style';
+
+const TASKS_API_URL = 'http://10.0.2.2:3000/api/tasks';
+
+const fetchTasks = async (): Promise<Task[]> => {
+  try {
+    const response = await axios.get<Task[]>(TASKS_API_URL);
+    return response.data;
+  } catch (error) {
+    console.error('Backend se data laane mein error:', error);
+    return [];
+  }
+};
+
+const addTaskToServer = async (title: string): Promise<void> => {
+  try {
+    const response = await axios.post(TASKS_API_URL, {
+      title: title,
+    });
+    return response.data;
+  } catch (error) {
+    console.error(' error in adding task:', error);
+  }
+};
 
 import TaskInput from './components/TaskInput';
 import TaskItem from './components/TaskItem';

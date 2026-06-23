@@ -1,17 +1,14 @@
 // pages/Signup/index.tsx
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
+import Toast from 'react-native-toast-message';
 import { styles } from '../Login/styles';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { authService } from '../../services/authService';
-import { RootStackParamList } from '../../../App';
+import { COLORS } from '../../constants/colors';
+import { ROUTES, RootStackParamList } from '../../navigation/navkeys';
+import Input from '../../components/Input';
+import Button from '../../components/buttons/Button';
 
 type SignupScreenNavigationProp = StackNavigationProp<
   RootStackParamList,
@@ -24,26 +21,37 @@ interface Props {
 
 export default function Signup({ navigation }: Props) {
   const [username, setUsername] = useState<string>('');
-  const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
 
   const handleSignup = async (): Promise<void> => {
-    if (!username || !email || !password) {
-      Alert.alert('Error', 'Please fill all fields');
+    if (!username.trim() || !password.trim()) {
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Please fill all fields',
+      });
       return;
     }
 
     try {
       setLoading(true);
 
-      const data = await authService.signup(username, email, password);
+      const data = await authService.signup(username, password);
 
-      Alert.alert('Account Created!', `Login ID (xid): ${data.login_id}`);
+      Toast.show({
+        type: 'success',
+        text1: 'Success',
+        text2: `Account created successfully! Your Login ID (xid) is: ${data.user.xid}`,
+      });
 
       navigation.navigate('Login');
     } catch (error: any) {
-      Alert.alert('Signup Failed', error.message);
+      Toast.show({
+        type: 'error',
+        text1: 'Signup Failed',
+        text2: error.message,
+      });
     } finally {
       setLoading(false);
     }
@@ -53,26 +61,14 @@ export default function Signup({ navigation }: Props) {
     <View style={styles.container}>
       <Text style={styles.title}>Create Account</Text>
 
-      <TextInput
-        style={styles.input}
+      <Input
         placeholder="Username"
         value={username}
         onChangeText={setUsername}
-        editable={!loading} // Loading ke dauran input lock
-      />
-
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
         editable={!loading}
       />
 
-      <TextInput
-        style={styles.input}
+      <Input
         placeholder="Password"
         value={password}
         onChangeText={setPassword}
@@ -80,21 +76,14 @@ export default function Signup({ navigation }: Props) {
         editable={!loading}
       />
 
-      {/* Agar API call ho rahi hai toh loader dikhao, warna Button */}
-      {loading ? (
-        <ActivityIndicator size="large" color="#007AFF" />
-      ) : (
-        <TouchableOpacity style={styles.button} onPress={handleSignup}>
-          <Text style={styles.buttonText}>Sign Up</Text>
-        </TouchableOpacity>
-      )}
+      <Button title="Sign Up" onPress={handleSignup} loading={loading} />
 
       <TouchableOpacity
-        onPress={() => navigation.navigate('Login')}
+        onPress={() => navigation.navigate(ROUTES.LOGIN)}
         style={{ marginTop: 20 }}
         disabled={loading}
       >
-        <Text style={{ color: '#007AFF', textAlign: 'center' }}>
+        <Text style={{ color: COLORS.accent, textAlign: 'center' }}>
           Already have an account? Login
         </Text>
       </TouchableOpacity>

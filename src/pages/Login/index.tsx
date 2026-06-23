@@ -1,17 +1,13 @@
-// pages/Login/index.tsx
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
+import Toast from 'react-native-toast-message';
 import { styles } from './styles';
 import { authService } from '../../services/authService';
+import { COLORS } from '../../constants/colors';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { RootStackParamList } from '../../../App';
+import { ROUTES, RootStackParamList } from '../../navigation/navkeys';
+import Input from '../../components/Input';
+import Button from '../../components/buttons/Button';
 
 type LoginScreenNavigationProp = StackNavigationProp<
   RootStackParamList,
@@ -29,36 +25,39 @@ export default function Login({ navigation, onLoginSuccess }: Props) {
   const [loading, setLoading] = useState<boolean>(false);
 
   const handleLogin = async (): Promise<void> => {
-    if (!xid || !password) {
-      Alert.alert('Error', 'Enter xid and password');
+    if (!xid.trim() || !password.trim()) {
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Enter xid and password',
+      });
       return;
     }
 
     try {
       setLoading(true);
       const data = await authService.login(xid, password);
+
       await authService.saveToken(data.token);
+      await authService.saveUserXid(data.user.xid);
+      await authService.saveAccountToList(data.user, data.token);
+
       onLoginSuccess(data.token);
     } catch (error: any) {
-      Alert.alert(
-        'Login Failed',
-        error.message || 'Something went wrong',
-        [
-          {
-            text: 'OK',
-            onPress: () => setLoading(false),
-          },
-        ],
-        { cancelable: false },
-      );
+      Toast.show({
+        type: 'error',
+        text1: 'Login Failed',
+        text2: error.message || 'Something went wrong',
+      });
+      setLoading(false);
     }
   };
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Login Account</Text>
 
-      <TextInput
-        style={styles.input}
+      <Input
         placeholder="Enter your Login ID (xid)"
         keyboardType="numeric"
         value={xid}
@@ -66,8 +65,7 @@ export default function Login({ navigation, onLoginSuccess }: Props) {
         editable={!loading}
       />
 
-      <TextInput
-        style={styles.input}
+      <Input
         placeholder="Enter Password"
         secureTextEntry={true}
         value={password}
@@ -75,20 +73,14 @@ export default function Login({ navigation, onLoginSuccess }: Props) {
         editable={!loading}
       />
 
-      {loading ? (
-        <ActivityIndicator size="large" color="#007AFF" />
-      ) : (
-        <TouchableOpacity style={styles.button} onPress={handleLogin}>
-          <Text style={styles.buttonText}>Login</Text>
-        </TouchableOpacity>
-      )}
+      <Button title="Login" onPress={handleLogin} loading={loading} />
 
       <TouchableOpacity
-        onPress={() => navigation.navigate('Signup')}
+        onPress={() => navigation.navigate(ROUTES.SIGNUP)}
         style={{ marginTop: 20 }}
         disabled={loading}
       >
-        <Text style={{ color: '#007AFF', textAlign: 'center' }}>
+        <Text style={{ color: COLORS.accent, textAlign: 'center' }}>
           Don't have an account? Sign Up
         </Text>
       </TouchableOpacity>

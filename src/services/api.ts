@@ -1,25 +1,27 @@
-// src/services/api.js
 import axios from 'axios';
-import { Task } from '../screens/chainScreen/views';
-const BASE_URL = 'http://10.0.2.2:3000/api/tasks';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BASE_URL } from '../config';
 
-export const fetchTasks = async (): Promise<Task[]> => {
-  try {
-    const response = await axios.get<Task[]>(BASE_URL);
-    return response.data;
-  } catch (error) {
-    console.error('Backend se data laane mein error:', error);
-    return [];
-  }
-};
+const TOKEN_KEY = 'user_token';
 
-export const addTaskToServer = async (title: string): Promise<void> => {
-  try {
-    const response = await axios.post(BASE_URL, {
-      title: title,
-    });
-    return response.data;
-  } catch (error) {
-    console.error(' error in adding task:', error);
-  }
-};
+const api = axios.create({
+  baseURL: BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+api.interceptors.request.use(
+  async config => {
+    const token = await AsyncStorage.getItem(TOKEN_KEY);
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  error => {
+    return Promise.reject(error);
+  },
+);
+
+export default api;
